@@ -1,4 +1,4 @@
-const CACHE = '11ern-v2.6.0';
+const CACHE = '11ern-v2.6.1';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {

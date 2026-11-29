@@ -9,6 +9,9 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; }
 
+    /* Older iOS WebKit needs touch-action: none to block double-tap zoom. */
+    button, input, label, summary, .past-game-row-header { touch-action: none; }
+
     :root {
       --bg: #F5F0E8;
       --surface: #FFFFFF;
@@ -953,7 +956,7 @@
 
 <script>
   // ── Constants ───────────────────────────────────────
-  const VERSION = '2.6.0';
+  const VERSION = '2.6.1';
   const STORAGE_KEY = '11ern_state';
   const HISTORY_KEY = '11ern_history';
   const SETTINGS_KEY = '11ern_settings';
@@ -970,6 +973,7 @@
     '2.5.0': ['Fargevalg fungerer nå i mørk modus',
                'Oppdateringsboks viser hva som er nytt etter oppdatering'],
     '2.6.0': ['Regelkapp: trykk ? på startsiden for å lese spillereglene'],
+    '2.6.1': ['Hindrer dobbelttrykkzoom på knapper og inndatafelt på mobil'],
   };
 
   // ── Settings ─────────────────────────────────────────
