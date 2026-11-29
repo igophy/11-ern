@@ -12,7 +12,7 @@ En selvinneholdt HTML-app (ingen avhengigheter, ingen byggsteg) for å registrer
 - **Runderegistrering** — legg inn poeng per spiller; spillere sorteres automatisk fra laveste til høyeste totalpoeng med rangbadge (1., 2., 3.)
 - **Nivåsystem** — 11 nivåer med stigende vanskelighetsgrad; huk av «Klarte nivået» for å rykke opp
 - **Nivåoversikt** — viser alle spilleres nåværende nivå sortert fra høyeste til laveste
-- **Vinnerskjerm** — vises automatisk når en spiller fullfører alle 11 nivåer
+- **Sluttplassering** — «Ferdig spill» blir tilgjengelig når minst én spiller fullfører nivå 11. Oversikten viser vinner, plasseringer, nivå og totalpoeng
 - **Rundehistorikk** — kollapsbart panel med alle registrerte runder; vis hvem som klarte nivået per runde
 - **Rediger / slett runde** — korriger eller fjern en tidligere runde; nivåer beregnes automatisk på nytt
 - **Spillhistorikk** — avsluttede spill lagres og vises med statistikk (seire, snittpoeng) på oppstartsskjermen
@@ -56,6 +56,7 @@ En selvinneholdt HTML-app (ingen avhengigheter, ingen byggsteg) for å registrer
 | v2.5.0 | Fargefiks i mørk modus, oppdateringsboks med endringslogg |
 | v2.6.0 | Regelkapp: ?-knapp åpner komplett spillregler-modal |
 | v2.6.1 | Hindrer dobbelttrykkzoom på knapper og inndatafelt på mobil |
+| v2.7.0 | Ferdig spill med vinner og sluttplassering etter nivå 11 |
 
 ## Bruk
 

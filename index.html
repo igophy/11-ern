@@ -545,10 +545,28 @@
     }
     .btn-danger:hover { background: #6e1a1a; }
 
-    /* ── Winner modal ───────────────────────── */
-    .winner-emoji { font-size: 3rem; margin-bottom: 0.5rem; }
-    .winner-name  { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
-    .winner-sub   { font-size: 0.9rem; color: var(--text-muted); margin-top: 0.25rem; }
+    /* ── Results ────────────────────────────── */
+    .results-winner {
+      background: var(--surface);
+      border-inline-start: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      overflow-wrap: anywhere;
+    }
+    .results-winner h2 { color: var(--primary); font-size: 1.4rem; }
+    .standings-list { padding-inline-start: 1.7rem; }
+    #results-standings {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 0.25rem 0.85rem 0.25rem 2.5rem;
+    }
+    .standings-list li { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+    .standings-list li:last-child { border-bottom: none; }
+    .standings-list li::marker { color: var(--primary); font-weight: 700; }
+    .standings-entry { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    .standings-entry strong { overflow-wrap: anywhere; }
+    .standings-level { display: block; color: var(--text-muted); font-size: 0.8rem; }
+    .standings-points { flex-shrink: 0; white-space: nowrap; }
 
     /* ── Stats panel ────────────────────────── */
     #stats-panel {
@@ -634,13 +652,6 @@
       border-top: 1px solid var(--border);
     }
     .past-game-row.open .past-game-detail { display: block; }
-    .past-game-score-line {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      padding: 0.15rem 0;
-      color: var(--text);
-    }
     .past-game-meta { color: var(--text-muted); font-size: 0.78rem; }
     .past-game-winner { color: var(--primary); font-weight: 600; }
 
@@ -795,6 +806,7 @@
       <div class="player-score-list" id="player-score-list"></div>
       <div id="round-submit-error" class="field-error" style="display:none"></div>
       <button class="btn-primary" id="btn-submit-round">Registrer runde</button>
+      <button class="btn-primary" id="btn-finish-game" hidden>Ferdig spill</button>
       <div id="level-overview-section"></div>
       <details id="history-panel">
         <summary>Rundehistorikk (<span id="history-count">0</span> runder)</summary>
@@ -806,12 +818,30 @@
     </div>
   </div>
 
+  <div id="view-results" class="view">
+    <div class="app-header">
+      <h1 id="results-heading" tabindex="-1">Sluttresultat</h1>
+      <span class="version-badge"></span>
+    </div>
+    <div class="view-main">
+      <div class="results-winner">
+        <p class="section-label" id="results-winner-label">Vinner</p>
+        <h2 id="results-winner-name"></h2>
+      </div>
+      <ol id="results-standings" class="standings-list" aria-label="Sluttplassering"></ol>
+    </div>
+    <div class="view-footer">
+      <button class="btn-primary" id="btn-results-new-game">Nytt spill</button>
+      <button class="btn-ghost" id="btn-results-rounds">Tilbake til rundene</button>
+    </div>
+  </div>
+
 </div>
 
 <!-- New game confirmation modal -->
 <div class="modal-overlay" id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="modal-text">
   <div class="modal-box">
-    <p id="modal-text">Start nytt spill? Nåværende spill vil bli slettet.</p>
+    <p id="modal-text">Avslutte dette spillet og starte et nytt?</p>
     <div class="modal-actions">
       <button class="btn-danger" id="modal-yes">Ja, start nytt spill</button>
       <button class="btn-ghost" id="modal-no">Avbryt</button>
@@ -833,17 +863,6 @@
   </div>
 </div>
 
-
-<!-- Winner modal -->
-<div class="modal-overlay" id="modal-winner" role="dialog" aria-modal="true">
-  <div class="modal-box" style="text-align:center">
-    <div id="winner-content"></div>
-    <div class="modal-actions">
-      <button class="btn-primary" id="winner-continue">Fortsett spillet</button>
-      <button class="btn-ghost" id="winner-new-game">Nytt spill</button>
-    </div>
-  </div>
-</div>
 
 <!-- Rules modal -->
 <div class="modal-overlay" id="modal-rules" role="dialog" aria-modal="true">
@@ -890,7 +909,7 @@
 
     <div class="rules-section">
       <p class="rules-heading">Seier</p>
-      <p class="rules-text">Den som fullfører alle 11 nivåene først vinner. Avslutter man spillet tidlig, vinner spilleren med høyest nivå — ved likt nivå vinner den med færrest poeng.</p>
+      <p class="rules-text">Når minst én spiller har fullført nivå 11, kan dere velge «Ferdig spill». Spillere som krysser av for «Klarte nivået» på nivå 11 og får 0 poeng i avslutningsrunden, går først. Deretter avgjør nivå og færrest totalpoeng sluttplasseringen.</p>
     </div>
 
     <div class="modal-actions">
@@ -956,7 +975,7 @@
 
 <script>
   // ── Constants ───────────────────────────────────────
-  const VERSION = '2.6.1';
+  const VERSION = '2.7.0';
   const STORAGE_KEY = '11ern_state';
   const HISTORY_KEY = '11ern_history';
   const SETTINGS_KEY = '11ern_settings';
@@ -974,6 +993,7 @@
                'Oppdateringsboks viser hva som er nytt etter oppdatering'],
     '2.6.0': ['Regelkapp: trykk ? på startsiden for å lese spillereglene'],
     '2.6.1': ['Hindrer dobbelttrykkzoom på knapper og inndatafelt på mobil'],
+    '2.7.0': ['Ferdig spill viser vinneren og sluttplasseringen etter fullført nivå 11'],
   };
 
   // ── Settings ─────────────────────────────────────────
@@ -1037,6 +1057,7 @@
     { n: 10, desc: '5 like 2 ganger',      trump: 4 },
     { n: 11, desc: 'Serie på 9',           trump: 4 },
   ];
+  const LAST_LEVEL = LEVELS.length;
 
   // ── State ───────────────────────────────────────────
   let state = defaultState();
@@ -1048,8 +1069,10 @@
       playerCount: 4,
       players: [],          // [{ name }]
       rounds: [],           // [[score0, score1, ...], ...]
-      playerLevels: [],     // [1..11] per player
+      playerLevels: [],     // Current level; LAST_LEVEL + 1 means level 11 was cleared
+      startingLevels: [],   // Progress from older saves without round-by-round checkboxes
       roundLevelCleared: [], // [[bool, bool, ...], ...] per round per player
+      roundZeroScores: [],   // Points were entered as 0 before any penalty
     };
   }
 
@@ -1064,14 +1087,15 @@
       if (!raw) return null;
       const s = JSON.parse(raw);
       if (!s || !Array.isArray(s.players) || s.players.length < MIN_PLAYERS) return null;
-      // Backwards compat: populate playerLevels if missing
-      if (!Array.isArray(s.playerLevels) || s.playerLevels.length !== s.players.length) {
-        s.playerLevels = new Array(s.players.length).fill(1);
-      }
-      // Backwards compat: populate roundLevelCleared if missing or mismatched
-      if (!Array.isArray(s.roundLevelCleared) || s.roundLevelCleared.length !== s.rounds.length) {
-        s.roundLevelCleared = (s.rounds || []).map(
-          () => new Array(s.players.length).fill(false)
+      s.rounds = s.rounds ?? [];
+      s.roundLevelCleared = s.rounds.map((_, i) => s.roundLevelCleared?.[i] ?? []);
+      s.roundZeroScores = s.rounds.map((round, i) =>
+        s.roundZeroScores?.[i] ?? round.map(score => score === 0)
+      );
+      if (!Array.isArray(s.startingLevels)) {
+        const levelsFromRounds = calculateLevels(s.players.length, [], s.roundLevelCleared);
+        s.startingLevels = levelsFromRounds.map((level, i) =>
+          Math.max(1, Math.min(s.playerLevels?.[i] ?? 1, LAST_LEVEL) - level + 1)
         );
       }
       return s;
@@ -1088,18 +1112,16 @@
   function saveGameToHistory() {
     if (state.rounds.length === 0) return;
     const totals = getTotals();
-    const minScore = Math.min(...totals);
-    const winners = state.players
-      .filter((_, i) => totals[i] === minScore)
-      .map(p => p.name);
+    const standings = getStandings(totals);
     const entry = {
       id: Date.now(),
       date: new Date().toLocaleDateString('no'),
       players: state.players.map(p => p.name),
       finalScores: totals,
-      finalLevels: [...state.playerLevels],
+      finalLevels: state.playerLevels.map(level => Math.min(level, LAST_LEVEL)),
       rounds: state.rounds.length,
-      winners
+      winners: standings.filter(player => player.winner).map(player => player.name),
+      standings,
     };
     try {
       const history = loadHistory();
@@ -1109,10 +1131,6 @@
     } catch {}
   }
 
-  function escHtml(str) {
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
   // ── Computation ─────────────────────────────────────
   function getTotals() {
     return state.players.map((_, i) =>
@@ -1120,15 +1138,53 @@
     );
   }
 
-  function recalculateLevels() {
-    state.playerLevels = new Array(state.players.length).fill(1);
-    state.roundLevelCleared.forEach(cleared => {
-      cleared.forEach((didClear, i) => {
-        if (didClear && state.playerLevels[i] < LEVELS.length) {
-          state.playerLevels[i]++;
+  function calculateLevels(playerCount, startingLevels, clearedRounds) {
+    const levels = Array.from({ length: playerCount }, (_, i) => startingLevels[i] ?? 1);
+    for (const cleared of clearedRounds) {
+      levels.forEach((level, i) => {
+        if (cleared[i] && level <= LAST_LEVEL) {
+          levels[i]++;
         }
       });
+    }
+    return levels;
+  }
+
+  function recalculateLevels() {
+    state.playerLevels = calculateLevels(state.players.length, state.startingLevels, state.roundLevelCleared);
+  }
+
+  function hasFinishedLevel() {
+    return state.playerLevels.some(level => level > LAST_LEVEL);
+  }
+
+  function compareStandings(a, b) {
+    return Number(b.wonFinalRound) - Number(a.wonFinalRound)
+      || b.level - a.level
+      || a.score - b.score;
+  }
+
+  function rankStandings(players) {
+    const sorted = players.sort(compareStandings);
+    let place = 1;
+    return sorted.map((player, i) => {
+      if (i > 0 && compareStandings(sorted[i - 1], player) !== 0) place = i + 1;
+      return { ...player, place, winner: place === 1 && player.level > LAST_LEVEL };
     });
+  }
+
+  function getStandings(totals = getTotals()) {
+    const cleared = state.roundLevelCleared.at(-1) ?? [];
+    const zeroScores = state.roundZeroScores.at(-1) ?? [];
+    return rankStandings(state.players.map((player, i) => {
+      const level = state.playerLevels[i];
+      return {
+        name: player.name,
+        level,
+        score: totals[i],
+        wonFinalRound: level > LAST_LEVEL && Boolean(cleared[i] && zeroScores[i]),
+      };
+    }));
   }
 
   // ── Navigation ──────────────────────────────────────
@@ -1185,13 +1241,26 @@
 
     const recentList = document.createElement('div');
     [...history].reverse().slice(0, 5).forEach(game => {
+      const standings = game.standings ?? rankStandings(game.players.map((name, i) => ({
+        name,
+        level: Math.min(game.finalLevels?.[i] ?? 1, LAST_LEVEL),
+        score: game.finalScores?.[i] ?? 0,
+        wonFinalRound: false,
+      })));
+      const winners = standings.filter(player => player.winner).map(player => player.name);
       const row = document.createElement('div');
       row.className = 'past-game-row';
 
       const header = document.createElement('div');
       header.className = 'past-game-row-header';
       const headerLeft = document.createElement('div');
-      headerLeft.innerHTML = `<span class="past-game-winner">🏆 ${game.winners.map(escHtml).join(' &amp; ')}</span> — ${game.players.map(escHtml).join(', ')}`;
+      headerLeft.textContent = game.players.join(', ');
+      if (winners.length > 0) {
+        const trophy = document.createElement('span');
+        trophy.className = 'past-game-winner';
+        trophy.textContent = `🏆 ${winners.join(' og ')}`;
+        headerLeft.prepend(trophy, ' – ');
+      }
       const arrow = document.createElement('span');
       arrow.className = 'past-game-arrow';
       arrow.textContent = '›';
@@ -1201,19 +1270,11 @@
       const meta = document.createElement('div');
       meta.className = 'past-game-meta';
       meta.textContent = `${game.date} · ${game.rounds} runder`;
+      if (!game.standings) meta.append(' · Vinnerstatus ukjent');
 
-      const detail = document.createElement('div');
-      detail.className = 'past-game-detail';
-      game.players
-        .map((name, i) => ({ name, score: game.finalScores[i] ?? 0 }))
-        .sort((a, b) => a.score - b.score)
-        .forEach(({ name, score }) => {
-          const line = document.createElement('div');
-          line.className = 'past-game-score-line';
-          const isWinner = game.winners.includes(name);
-          line.innerHTML = `<span>${escHtml(name)}</span><span>${score} poeng${isWinner ? ' 🏆' : ''}</span>`;
-          detail.appendChild(line);
-        });
+      const detail = document.createElement('ol');
+      detail.className = 'past-game-detail standings-list';
+      renderStandings(detail, standings);
 
       row.appendChild(header);
       row.appendChild(meta);
@@ -1324,6 +1385,7 @@
 
     renderLevelOverview();
     renderHistory();
+    updateFinishButton();
 
     // Keyboard navigation: Enter advances to next input or submits
     const inputs = list.querySelectorAll('.score-input');
@@ -1357,8 +1419,8 @@
       .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
 
     sorted.forEach(entry => {
-      const lvl = LEVELS[entry.level - 1];
-      const done = entry.level >= LEVELS.length;
+      const lvl = LEVELS[Math.min(entry.level, LAST_LEVEL) - 1];
+      const done = entry.level > LAST_LEVEL;
 
       const row = document.createElement('div');
       row.className = 'level-overview-row';
@@ -1375,7 +1437,7 @@
 
       const badge = document.createElement('span');
       badge.className = 'level-overview-badge' + (done ? ' level-done' : '');
-      badge.textContent = done ? `Nivå ${lvl.n} ✓` : `Nivå ${lvl.n}`;
+      badge.textContent = done ? `Nivå ${lvl.n} fullført` : `Nivå ${lvl.n}`;
 
       row.appendChild(leftCol);
       row.appendChild(badge);
@@ -1419,7 +1481,41 @@
     });
   }
 
-  const renders = { setup: renderSetup, round: renderRound };
+  function renderStandings(list, standings) {
+    const rows = standings.map(player => {
+      const row = document.createElement('li');
+      row.value = player.place;
+
+      const entry = document.createElement('div');
+      entry.className = 'standings-entry';
+      const info = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = player.name;
+      const level = document.createElement('span');
+      level.className = 'standings-level';
+      level.textContent = player.level > LAST_LEVEL ? `Fullført nivå ${LAST_LEVEL}` : `Nivå ${player.level}`;
+      info.append(name, level);
+
+      const points = document.createElement('span');
+      points.className = 'standings-points';
+      points.textContent = `${player.score} poeng`;
+      entry.append(info, points);
+      row.appendChild(entry);
+      return row;
+    });
+    list.replaceChildren(...rows);
+  }
+
+  function renderResults() {
+    const standings = getStandings();
+    const winners = standings.filter(player => player.winner).map(player => player.name);
+    document.getElementById('results-winner-label').textContent = winners.length > 1 ? 'Delt førsteplass' : 'Vinner';
+    document.getElementById('results-winner-name').textContent = winners.join(' og ');
+    renderStandings(document.getElementById('results-standings'), standings);
+    document.getElementById('results-heading').focus();
+  }
+
+  const renders = { setup: renderSetup, round: renderRound, results: renderResults };
 
   // ── Actions ─────────────────────────────────────────
   function startGame() {
@@ -1441,73 +1537,83 @@
     state.players = names.map(name => ({ name }));
     state.rounds = [];
     state.roundLevelCleared = [];
-    state.playerLevels = new Array(names.length).fill(1);
-    saveState();
+    state.roundZeroScores = [];
+    state.startingLevels = [];
+    recalculateLevels();
     showView('round');
   }
 
-  function submitRound() {
+  function canFinishGame() {
+    const checked = document.querySelectorAll('#player-score-list .level-cleared-check:checked');
+    return hasFinishedLevel() || [...checked].some(input => state.playerLevels[input.dataset.playerIndex] === LAST_LEVEL);
+  }
+
+  function updateFinishButton() {
+    document.getElementById('btn-finish-game').hidden = !canFinishGame();
+  }
+
+  function readRoundScore(input) {
+    const raw = input.value.trim();
+    const score = Number(raw);
+    const valid = raw !== '' && Number.isSafeInteger(score) && score >= 0;
+    input.classList.toggle('error', !valid);
+    return valid ? score : null;
+  }
+
+  function recordRound() {
     const inputs = document.querySelectorAll('#player-score-list .score-input');
     const errorEl = document.getElementById('round-submit-error');
-    const scores = new Array(state.players.length);
-    let valid = true;
+    const scores = new Array(state.players.length).fill(null);
 
     inputs.forEach(input => {
-      const pi = parseInt(input.dataset.playerIndex, 10);
-      const raw = input.value.trim();
-      if (raw === '') {
-        input.classList.add('error');
-        valid = false;
-      } else {
-        const n = parseInt(raw, 10);
-        if (isNaN(n) || n < 0) {
-          input.classList.add('error');
-          valid = false;
-        } else {
-          input.classList.remove('error');
-          scores[pi] = n;
-        }
-      }
+      scores[input.dataset.playerIndex] = readRoundScore(input);
     });
 
-    if (!valid) {
-      errorEl.textContent = 'Fyll inn poeng (0 eller mer) for alle spillere.';
+    if (scores.includes(null)) {
+      errorEl.textContent = 'Fyll inn et heltall (0 eller mer) for alle spillere.';
       errorEl.style.display = '';
-      return;
+      return false;
     }
 
     errorEl.style.display = 'none';
 
     const clearedThisRound = new Array(state.players.length).fill(false);
     document.querySelectorAll('.level-cleared-check').forEach(cb => {
-      clearedThisRound[parseInt(cb.dataset.playerIndex, 10)] = cb.checked;
+      clearedThisRound[cb.dataset.playerIndex] = cb.checked;
     });
 
+    const zeroScores = scores.map(score => score === 0);
     if (settings.cheatEnabled) {
       document.querySelectorAll('.cheat-check').forEach(cb => {
-        if (cb.checked) scores[parseInt(cb.dataset.playerIndex, 10)] += settings.cheatPoints;
+        if (cb.checked) scores[cb.dataset.playerIndex] += settings.cheatPoints;
       });
     }
 
-    const levelsBeforeSubmit = [...state.playerLevels];
-
     state.rounds.push(scores);
     state.roundLevelCleared.push(clearedThisRound);
+    state.roundZeroScores.push(zeroScores);
     recalculateLevels();
-    saveState();
+    return true;
+  }
 
-    const newWinners = state.players
-      .filter((_, i) => clearedThisRound[i] && levelsBeforeSubmit[i] === LEVELS.length)
-      .map(p => p.name);
-
+  function submitRound() {
+    if (state.view !== 'round' || !recordRound()) return;
     showView('round');
-    if (newWinners.length > 0) showWinnerModal(newWinners);
+  }
+
+  function finishGame() {
+    if (state.view !== 'round' || !canFinishGame()) return;
+    const inputs = document.querySelectorAll('#player-score-list input');
+    const roundStarted = [...inputs].some(input => input.type === 'checkbox'
+      ? input.checked
+      : input.value !== '' || input.validity.badInput);
+    if (roundStarted && !recordRound()) return;
+    showView('results');
   }
 
   function resetGame() {
     saveGameToHistory();
     state = defaultState();
-    saveState();
     showView('setup');
   }
 
@@ -1570,27 +1676,22 @@
     const r = editingRoundIndex;
     const errorEl = document.getElementById('modal-edit-error');
 
-    let valid = true;
-    const newScores = state.players.map((_, pi) => {
-      const input = document.getElementById(`edit-score-${pi}`);
-      const val = parseInt(input.value, 10);
-      if (isNaN(val) || val < 0) {
-        input.classList.add('error');
-        valid = false;
-        return 0;
-      }
-      input.classList.remove('error');
-      return val;
-    });
+    const newScores = state.players.map((_, pi) =>
+      readRoundScore(document.getElementById(`edit-score-${pi}`))
+    );
 
-    if (!valid) {
-      errorEl.textContent = 'Fyll inn gyldige poeng (0 eller mer) for alle spillere.';
+    if (newScores.includes(null)) {
+      errorEl.textContent = 'Fyll inn et heltall (0 eller mer) for alle spillere.';
       errorEl.style.display = '';
       return;
     }
 
     errorEl.style.display = 'none';
 
+    const previousScores = state.rounds[r];
+    state.roundZeroScores[r] = newScores.map((score, pi) => score === previousScores[pi]
+      ? state.roundZeroScores[r][pi]
+      : score === 0);
     state.rounds[r] = newScores;
     state.roundLevelCleared[r] = state.players.map((_, pi) =>
       document.getElementById(`edit-cleared-${pi}`).checked
@@ -1607,20 +1708,11 @@
     const r = editingRoundIndex;
     state.rounds.splice(r, 1);
     state.roundLevelCleared.splice(r, 1);
+    state.roundZeroScores.splice(r, 1);
     recalculateLevels();
     saveState();
     hideEditModal();
     renderRound();
-  }
-
-  // ── Winner modal ─────────────────────────────────────
-  function showWinnerModal(names) {
-    document.getElementById('winner-content').innerHTML = `
-      <div class="winner-emoji">🎉</div>
-      <div class="winner-name">${names.map(n => n.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join(' &amp; ')}</div>
-      <div class="winner-sub">Fullførte alle 11 nivåer!</div>
-    `;
-    document.getElementById('modal-winner').classList.add('open');
   }
 
   // ── Rules modal ──────────────────────────────────────
@@ -1755,6 +1847,8 @@
 
     // Round: submit
     document.getElementById('btn-submit-round').addEventListener('click', submitRound);
+    document.getElementById('player-score-list').addEventListener('change', updateFinishButton);
+    document.getElementById('btn-finish-game').addEventListener('click', finishGame);
 
     // Round: new game
     document.getElementById('btn-new-game-round').addEventListener('click', showConfirmModal);
@@ -1777,13 +1871,13 @@
       if (e.target === e.currentTarget) hideEditModal();
     });
 
-    // Winner modal
-    document.getElementById('winner-continue').addEventListener('click', () => {
-      document.getElementById('modal-winner').classList.remove('open');
-    });
-    document.getElementById('winner-new-game').addEventListener('click', () => {
-      document.getElementById('modal-winner').classList.remove('open');
-      showConfirmModal();
+    // Results
+    document.getElementById('btn-results-new-game').addEventListener('click', showConfirmModal);
+    document.getElementById('btn-results-rounds').addEventListener('click', () => {
+      showView('round');
+      const historyPanel = document.getElementById('history-panel');
+      historyPanel.open = true;
+      historyPanel.querySelector('summary').focus();
     });
 
     // Changelog close
@@ -1802,7 +1896,6 @@
         hideConfirmModal();
         hideSettingsModal();
         hideRulesModal();
-        document.getElementById('modal-winner').classList.remove('open');
         document.getElementById('modal-changelog').classList.remove('open');
       }
     });
@@ -1851,17 +1944,21 @@
 
   // ── Init ─────────────────────────────────────────────
   function init() {
-    document.getElementById('version-display').textContent = `v${VERSION}`;
-    document.getElementById('version-display-round').textContent = `v${VERSION}`;
+    document.querySelectorAll('.version-badge').forEach(badge => {
+      badge.textContent = `v${VERSION}`;
+    });
     applyTheme(document.documentElement.dataset.theme === 'dark');
     bindEvents();
     const saved = loadSavedState();
     if (saved) {
       state = { ...defaultState(), ...saved };
+      recalculateLevels();
       if (state.players.length >= MIN_PLAYERS) {
         state.playerCount = state.players.length;
       }
-      const savedView = state.view === 'standings' ? 'round' : (state.view || 'setup');
+      const savedView = state.view === 'standings' || (state.view === 'results' && !hasFinishedLevel())
+        ? 'round'
+        : state.view || 'setup';
       showView(savedView);
     } else {
       showView('setup');
