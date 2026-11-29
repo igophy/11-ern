@@ -278,11 +278,36 @@
       flex: 1;
       min-width: 0;
     }
+    .player-identity {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.2rem 0.65rem;
+    }
     .player-score-row .player-name {
       font-weight: 600;
+      min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .player-level {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+    }
+    .player-level.level-done {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+    .player-task {
+      margin-top: 0.2rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
     }
     .player-score-row .player-total {
       font-size: 0.95rem;
@@ -317,6 +342,12 @@
     .player-score-row.rank-first .player-rank { color: var(--primary); }
     .player-score-row.rank-last  .player-rank { color: var(--danger); }
 
+    @media (max-width: 360px) {
+      .player-score-row { padding-inline: 0.65rem; gap: 0.6rem; }
+      .player-rank { width: 1rem; }
+      .player-score-row .score-input { width: 4.25rem; padding-inline: 0.35rem; }
+    }
+
     /* ── Level cleared checkbox ─────────────── */
     .level-cleared-label {
       display: flex;
@@ -333,58 +364,6 @@
       accent-color: var(--primary);
       cursor: pointer;
       flex-shrink: 0;
-    }
-
-    /* ── Nivå-oversikt section ──────────────── */
-    .level-overview {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-    }
-    .level-overview-header {
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      padding: 0.5rem 1rem;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
-    }
-    .level-overview-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: start;
-      gap: 0.75rem;
-      padding: 0.6rem 1rem;
-      border-bottom: 1px solid var(--border);
-    }
-    .level-overview-row:last-child { border-bottom: none; }
-    .level-overview-name {
-      font-weight: 600;
-      font-size: 0.9rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .level-overview-desc {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 0.1rem;
-    }
-    .level-overview-badge {
-      background: var(--primary);
-      color: #fff;
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 0.2rem 0.5rem;
-      border-radius: 999px;
-      white-space: nowrap;
-      align-self: center;
-    }
-    .level-overview-badge.level-done {
-      background: var(--text-muted);
     }
 
     /* ── History panel ──────────────────────── */
@@ -807,9 +786,8 @@
       <div id="round-submit-error" class="field-error" style="display:none"></div>
       <button class="btn-primary" id="btn-submit-round">Registrer runde</button>
       <button class="btn-primary" id="btn-finish-game" hidden>Ferdig spill</button>
-      <div id="level-overview-section"></div>
       <details id="history-panel">
-        <summary>Rundehistorikk (<span id="history-count">0</span> runder)</summary>
+        <summary><span>Rundehistorikk (<span id="history-count">0</span> runder)</span></summary>
         <div id="history-list"></div>
       </details>
     </div>
@@ -975,7 +953,7 @@
 
 <script>
   // ── Constants ───────────────────────────────────────
-  const VERSION = '2.7.0';
+  const VERSION = '2.8.0';
   const STORAGE_KEY = '11ern_state';
   const HISTORY_KEY = '11ern_history';
   const SETTINGS_KEY = '11ern_settings';
@@ -994,6 +972,8 @@
     '2.6.0': ['Regelkapp: trykk ? på startsiden for å lese spillereglene'],
     '2.6.1': ['Hindrer dobbelttrykkzoom på knapper og inndatafelt på mobil'],
     '2.7.0': ['Ferdig spill viser vinneren og sluttplasseringen etter fullført nivå 11'],
+    '2.8.0': ['Nivå, oppgave og poeng er samlet på ett kort per spiller',
+              'Spillerkortene sorteres etter stillingen med lederen øverst'],
   };
 
   // ── Settings ─────────────────────────────────────────
@@ -1179,6 +1159,7 @@
     return rankStandings(state.players.map((player, i) => {
       const level = state.playerLevels[i];
       return {
+        playerIndex: i,
         name: player.name,
         level,
         score: totals[i],
@@ -1303,38 +1284,53 @@
     document.getElementById('round-badge').textContent = `Runde ${roundNum}`;
     document.getElementById('round-submit-error').style.display = 'none';
 
-    const totals = getTotals();
-    const sortedIndices = state.players
-      .map((_, i) => i)
-      .sort((a, b) => totals[a] - totals[b]);
+    const standings = getStandings();
+    const lastPlace = standings.at(-1)?.place;
 
     const list = document.getElementById('player-score-list');
     list.innerHTML = '';
 
-    sortedIndices.forEach((i, pos) => {
-      const p = state.players[i];
+    standings.forEach((player, pos) => {
+      const i = player.playerIndex;
       const row = document.createElement('div');
       row.className = 'player-score-row';
 
-      if (roundNum > 1) {
-        if (pos === 0) row.classList.add('rank-first');
-        if (pos === sortedIndices.length - 1 && sortedIndices.length > 1) row.classList.add('rank-last');
+      if (roundNum > 1 && lastPlace > 1) {
+        if (player.place === 1) row.classList.add('rank-first');
+        if (player.place === lastPlace) row.classList.add('rank-last');
       }
 
       const rankEl = document.createElement('div');
       rankEl.className = 'player-rank';
-      rankEl.textContent = pos + 1;
+      rankEl.textContent = roundNum === 1 ? pos + 1 : player.place;
 
       const info = document.createElement('div');
       info.className = 'player-info';
 
-      const nameEl = document.createElement('div');
+      const identity = document.createElement('div');
+      identity.className = 'player-identity';
+      const nameEl = document.createElement('span');
       nameEl.className = 'player-name';
-      nameEl.textContent = p.name;
+      nameEl.textContent = player.name;
 
-      const totalEl = document.createElement('div');
-      totalEl.className = 'player-total';
-      totalEl.textContent = roundNum > 1 ? `${totals[i]} poeng` : '';
+      const level = LEVELS[Math.min(player.level, LAST_LEVEL) - 1];
+      const done = player.level > LAST_LEVEL;
+      const badge = document.createElement('span');
+      badge.className = done ? 'player-level level-done' : 'player-level';
+      badge.textContent = done ? `Nivå ${level.n} fullført` : `Nivå ${level.n}`;
+      identity.append(nameEl, badge);
+
+      const task = document.createElement('div');
+      task.className = 'player-task';
+      task.textContent = `${level.desc} · maks ${level.trump} trumf`;
+      info.append(identity, task);
+
+      if (roundNum > 1) {
+        const totalEl = document.createElement('div');
+        totalEl.className = 'player-total';
+        totalEl.textContent = `${player.score} poeng totalt`;
+        info.appendChild(totalEl);
+      }
 
       const clearedId = `cleared-${i}`;
       const clearedLabel = document.createElement('label');
@@ -1349,8 +1345,6 @@
       clearedLabel.appendChild(clearedCheck);
       clearedLabel.appendChild(clearedText);
 
-      info.appendChild(nameEl);
-      info.appendChild(totalEl);
       info.appendChild(clearedLabel);
 
       if (settings.cheatEnabled) {
@@ -1376,6 +1370,7 @@
       input.value = '';
       input.placeholder = '0';
       input.min = '0';
+      input.setAttribute('aria-label', `Rundepoeng for ${player.name}`);
 
       row.appendChild(rankEl);
       row.appendChild(info);
@@ -1383,7 +1378,6 @@
       list.appendChild(row);
     });
 
-    renderLevelOverview();
     renderHistory();
     updateFinishButton();
 
@@ -1400,51 +1394,6 @@
     });
 
     if (inputs.length > 0) inputs[0].focus();
-  }
-
-  function renderLevelOverview() {
-    const section = document.getElementById('level-overview-section');
-    section.innerHTML = '';
-
-    const container = document.createElement('div');
-    container.className = 'level-overview';
-
-    const header = document.createElement('div');
-    header.className = 'level-overview-header';
-    header.textContent = 'Nivåoversikt';
-    container.appendChild(header);
-
-    const sorted = state.players
-      .map((p, i) => ({ name: p.name, level: state.playerLevels[i] ?? 1 }))
-      .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
-
-    sorted.forEach(entry => {
-      const lvl = LEVELS[Math.min(entry.level, LAST_LEVEL) - 1];
-      const done = entry.level > LAST_LEVEL;
-
-      const row = document.createElement('div');
-      row.className = 'level-overview-row';
-
-      const leftCol = document.createElement('div');
-      const nameEl = document.createElement('div');
-      nameEl.className = 'level-overview-name';
-      nameEl.textContent = entry.name;
-      const descEl = document.createElement('div');
-      descEl.className = 'level-overview-desc';
-      descEl.textContent = `${lvl.desc} · maks ${lvl.trump} trumf`;
-      leftCol.appendChild(nameEl);
-      leftCol.appendChild(descEl);
-
-      const badge = document.createElement('span');
-      badge.className = 'level-overview-badge' + (done ? ' level-done' : '');
-      badge.textContent = done ? `Nivå ${lvl.n} fullført` : `Nivå ${lvl.n}`;
-
-      row.appendChild(leftCol);
-      row.appendChild(badge);
-      container.appendChild(row);
-    });
-
-    section.appendChild(container);
   }
 
   function renderHistory() {
